@@ -44,7 +44,7 @@ captured every night** and re-creates what is not configuration (databases that 
 | OVN databases, Nova/Neutron/Octavia/Designate/Placement databases | yes | rebuilt from Terraform and the scripts |
 
 ## Keep it ready (do this before you need it)
-- The capture runs on `c3` every night once installed: `scripts/install-c3-dr-capture.sh` (**not installed yet**; installing it adds a timer on `c3`). Check: `ssh backup 'ls -l /backup/c3-dr/bundles/latest/ && cat /backup/c3-dr/bundles/latest/MANIFEST | head -5'` should be less than a day old. `scripts/c3-dr/c3-dr-capture.sh --dry-run` shows what it would take without writing anything.
+- The capture runs on `c3` every night at 02:20 (`c3-dr-capture.timer`, installed 2026-11-21 with `scripts/install-c3-dr-capture.sh`). Check: `ssh backup 'ls -l /backup/c3-dr/bundles/latest/ && cat /backup/c3-dr/bundles/latest/MANIFEST | head -5'` should be less than a day old. `scripts/c3-dr/c3-dr-capture.sh --dry-run` shows what it would take without writing anything.
 - The bundle holds secrets (service passwords, Fernet keys, CA key, ssh keys): it lives only in `/root/dr-staging` on `c3` and root-only on `backup`. Treat the `backup` host like the key safe.
 - Know the hardware: NIC names `enp3s0` (LAN, bridged into `br0`) and `enp4s0` (provider network), VT-x on, IOMMU. The disk layout of the old host: `nvme0n1p1` 139.7 GB `/` (ext4, also holds `/var/lib/nova`), `p2` 4.7 GB EFI, `p3` 25 GB `/share` (ext4); about 760 GB of the 931 GB NVMe were unpartitioned. A new machine should have **at least 200 GB for `/`** (VM disks grow) and a 25 GB `/share`.
 

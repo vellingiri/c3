@@ -14,7 +14,7 @@
 #   --finance-repo DIR  the finance app repo (for the `apps` stage)           --nova-dev DEV  an already formatted partition to mount at /var/lib/nova
 #   --reinstall       let `platform` run the installer even though OpenStack is already there (overwrites configuration!)
 #   --offline-cpus    keep CPUs 8-9 offline at boot (c3-offline-cpus.service; docs/c3-hardware-instability.md)
-#   --install-capture install the nightly c3 capture timer (not installed today)        --restore-router  restore the router config from the backup host (reboots the router)
+#   --install-capture install the nightly c3 capture timer (installed 2026-11-21)        --restore-router  restore the router config from the backup host (reboots the router)
 #   --log-dir DIR     logs (default /var/log/c3-rebuild)
 #
 # Stages, in order:  preflight  layout  platform  tuning  tf-infra  octavia  api-lbs  tf-prod  tf-cka  app-lbs  apps  dr-replica  backup-host  router  backups  verify

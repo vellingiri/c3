@@ -62,6 +62,13 @@ Update this file in the same commit as any change, and list anything done **by h
 - QA was destroyed and rebuilt (a rename in place would keep the old hostnames baked into cloud-init). **Breaking:** all QA IPs changed (c1-qa 10.0.1.101 / 192.168.2.107, w1-qa .207 / .56, w2-qa .222 / .118, w3-qa .51 / .120); the cluster has a new CA, so `~/.kube/qa` was replaced (context `qa`). State backup before: `/root/qa-rebuild-backup` on c3.
 - `w3-qa` is now in nodes.yaml (it was running but commented out).
 
+## 2026-11-21: nightly c3 capture installed; state-store recovery rehearsed
+
+- **On c3 (by script, `scripts/install-c3-dr-capture.sh`):** `c3-dr-capture.service` and `c3-dr-capture.timer` (daily 02:20 IST, up to 10 min random delay, persistent), `/usr/local/sbin/c3-dr-capture`. The first run on 2026-11-21 21:00 built a 20 MB bundle in `/root/dr-staging` and pushes it, the Glance and amphora images (about 3.6 GB, once) and `/share` to `backup:/backup/c3-dr/`. This closes the gap "no capture bundle, c3 cannot be rebuilt".
+- **Rehearsal of `scripts/s3-temp-store.sh`** on the backup host (start, status, compare, `stop --remove`): the temporary RustFS came up from the newest snapshot with health 200 and held exactly the states the live store holds (5 state files, same serials and lineages); the live store was untouched; the container and its copy were removed afterwards. `handback` was not exercised (it needs a rebuilt VM).
+- Finance database backups were already off c3: the hourly and daily CronJobs write to the repo host (`192.168.2.3:/exports/finance-qa/backups/finance`); the newest hourly dump was 30 minutes old. No extra dump was added.
+- Observed: the state store still contains a leftover key `openstack/dr/nodes/terraform.tfstate` (1 resource, from before the DR VM moved into the prod stack on 2026-11-20); harmless, to be cleaned up.
+
 ## 2026-11-21: first scoped `--apply` test of `c3-rebuild-all.sh`, on a blank Debian 13 VM
 
 - **By hand on c3 (not in Terraform):** Glance image `debian13-cloud` (the official `debian-13-genericcloud-amd64.qcow2`, 329 MB, from cdimage.debian.org, SHA512 checked); test VM `scripttest` (flavor `m1.medium-20g`, floating IP 192.168.2.134, `purpose=c3-rebuild-script-test`); downloaded file in `/root/dl-debian13` on c3. The VM and its floating IP are deleted when the test is over.
