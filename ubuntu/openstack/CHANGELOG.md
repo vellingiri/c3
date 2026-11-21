@@ -62,6 +62,13 @@ Update this file in the same commit as any change, and list anything done **by h
 - QA was destroyed and rebuilt (a rename in place would keep the old hostnames baked into cloud-init). **Breaking:** all QA IPs changed (c1-qa 10.0.1.101 / 192.168.2.107, w1-qa .207 / .56, w2-qa .222 / .118, w3-qa .51 / .120); the cluster has a new CA, so `~/.kube/qa` was replaced (context `qa`). State backup before: `/root/qa-rebuild-backup` on c3.
 - `w3-qa` is now in nodes.yaml (it was running but commented out).
 
+## 2026-11-21: incident: the end-to-end test VM pushed c3 into memory exhaustion (rancher killed, restarted)
+
+- **What happened (21:14 to 21:21 IST):** while preparing an isolated end-to-end test of `c3-rebuild-all.sh` (a 10 GB VM `e2etest`, plus a 4 GB relay of the capture bundle and images through c3), c3 ran out of physical memory: load average 374, memory pressure 83 %, ssh nearly unusable, nothing responding for a few minutes. The kernel OOM killer killed the qemu process of **`rancher`** (8.4 GB) and some desktop-session processes (pipewire, wireplumber). The finance database pair, the finance app, the state store and the other VMs stayed up; Patroni never changed.
+- **Fixed by:** stopping the relay, deleting `e2etest`, and `openstack server start rancher` (ACTIVE again). The flavor `e2e-test` and security group `e2e-isolated` made for the test were deleted. Nothing in Terraform changed.
+- **Cause, and a standing risk:** c3 has 80 GB of RAM and **no swap**, but Nova allows 80,142 MB x 1.2 - 512 = about 95,650 MB, and 83,968 MB were already allocated before the test. Guests touch their memory over time, so real use (about 70 GB with the test VM gone, 78 GB with `rancher` back) is close to the physical limit. Free memory in Placement is **not** free memory on the host. A new VM of 8 GB or more, or a large copy, can now trigger the OOM killer. Do not start more VMs on c3 without checking `free -m` first.
+- **Decision:** the end-to-end test of `c3-rebuild-all.sh` (platform restore from the bundle) does not run on c3 itself; it needs another machine (or a much larger host). The scoped test (preflight, layout) on the small Debian 13 VM was fine (8 GB, no copy).
+
 ## 2026-11-21: nightly c3 capture installed; state-store recovery rehearsed
 
 - **On c3 (by script, `scripts/install-c3-dr-capture.sh`):** `c3-dr-capture.service` and `c3-dr-capture.timer` (daily 02:20 IST, up to 10 min random delay, persistent), `/usr/local/sbin/c3-dr-capture`. The first run on 2026-11-21 21:00 built a 20 MB bundle in `/root/dr-staging` and pushes it, the Glance and amphora images (about 3.6 GB, once) and `/share` to `backup:/backup/c3-dr/`. This closes the gap "no capture bundle, c3 cannot be rebuilt".
