@@ -41,13 +41,13 @@ nodes:
   #dbw3: { role: witness, ip: 10.0.1.122, flavor: m1.tiny, domain: rdulinux.com, security_group_ids: ["f00e0d86-c4f7-492d-893d-dab70cf732be"] }
   # s3: the RustFS S3 server (docker compose in /opt/rustfs) that holds every Terraform state (docs/s3-state-store.md). The old desktop machine is now `backup`
   # (off-host copies only). role objstore is never stopped by scripts/env-vms.py: Terraform cannot read or write any state while it is off.
-  s3: { role: objstore, flavor: m1.small-20g, domain: rdulinux.com, security_group_ids: ["f00e0d86-c4f7-492d-893d-dab70cf732be"] }  # default SG only
+  s3: { role: objstore, flavor: m1.small-2g-20g, domain: rdulinux.com, security_group_ids: ["f00e0d86-c4f7-492d-893d-dab70cf732be"] }  # default SG only
   # runner has default + k8s SGs, which equal the defaults, so no override needed.
-  runner: { role: runner, flavor: m1.medium-20g, domain: rdulinux.com }   # the GitHub Actions runner `finance-runner` (labels qa, finance) and the DB replication monitor; recreated 2026-11-19 with its plain name
+  runner: { role: runner, flavor: m1.small-20g, domain: rdulinux.com }   # the GitHub Actions runner `finance-runner` (labels qa, finance) and the DB replication monitor; recreated 2026-11-19 with its plain name
 
   # finance: the DR replica of the finance app (docs/dr-replica.md), moved here from the former environments/dr stack on 2026-11-20 (the dr environment no longer
   # exists). Same VM, port and floating IP (imported, see moved.tf). Default SG only; started with prod by scripts/env-vms.py (role app, last tier).
-  finance: { role: app, flavor: m1.small-20g, domain: rdulinux.com, security_group_ids: ["f00e0d86-c4f7-492d-893d-dab70cf732be"], vars: { prod_host: 13.140.58.46, app_fqdn: finance.rdulinux.com } }   # prod_host = rdu, the source the VM pulls from
+  finance: { role: app, flavor: m1.small-2g-20g, domain: rdulinux.com, security_group_ids: ["f00e0d86-c4f7-492d-893d-dab70cf732be"], vars: { prod_host: 13.140.58.46, app_fqdn: finance.rdulinux.com } }   # prod_host = rdu, the source the VM pulls from
 
   # Kubernetes cluster. VM names are controller1 (controller2, controller3 removed 2026-11-30) and worker1..3 (no environment suffix in prod); the environment is a tag/metadata.
   controller1: { role: controller_join, flavor: k8s.controller }
@@ -63,6 +63,6 @@ nodes:
   worker3: { role: worker, flavor: k8s.worker }
 
   # Rancher management server (2026-11-18): single-node K3s + Rancher that manages prod, qa and cka. Role mgmt: stopped first, started last by env-vms.py.
-  rancher: { role: mgmt, flavor: m1.medium-20g }
+  rancher: { role: mgmt, flavor: m1.small-20g }   # 4 GB since 2026-11-30 (was 8 GB, m1.medium-20g): c3 ran out of RAM; watch it, it used ~7 GB host RSS before the OOM kill
 
   # c2, w4, w5, w6 were decommissioned by removing them from this file.

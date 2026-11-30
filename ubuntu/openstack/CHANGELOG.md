@@ -4,6 +4,12 @@ What changed in the lab infrastructure, newest first. One entry per day that mat
 what bites later. The matching app-side changes are in the finance repo (`docs/RELEASE_NOTES.md`, [PR 309](https://github.com/yourassets/finance/pull/309)). Design background: `docs/`.
 Update this file in the same commit as any change, and list anything done **by hand** (not in Terraform) under "Not in Terraform".
 
+## 2026-11-30 — c3 RAM: runner, rancher, finance (DR) and s3 get smaller flavors
+
+- `environments/prod/nodes.yaml`: `runner` m1.medium-20g -> **m1.small-20g** (8 -> 4 GB, 4 -> 2 vCPU), `rancher` m1.medium-20g -> **m1.small-20g** (8 -> 4 GB), `finance` m1.small-20g -> **m1.small-2g-20g** (4 -> 2 GB), `s3` m1.small-20g -> **m1.small-2g-20g** (4 -> 2 GB). Frees 12 GB of the 74 GB promised to VMs on c3 (host: 78 GB), after the host ran out of memory on 2026-11-30 and the kernel killed the `rancher` VM.
+- Done by hand, one VM at a time, with `openstack server resize --flavor <f> <vm>`, check, `openstack server resize confirm <vm>` (about 70 s each, disk stays 20 GB). **Order: finance, s3, rancher, runner**: a same-host resize holds the old and the new size at once, and with `ram_allocation_ratio` 1.0 only about 3.8 GB was free on paper, so the bigger savings go last. **Do not run Terraform while `s3` is resizing:** it holds every Terraform state (`docs/s3-state-store.md`).
+- **Risk:** rancher at 4 GB may be too small (it used about 6.9 GB resident before the kill); watch `free -h` inside it and the Rancher UI; go to 6 GB (new flavor) or back to m1.medium-20g if it swaps or the agents flap.
+
 ## 2026-11-30 — c3: `ram_allocation_ratio` 1.2 -> 1.0 (hard RAM cap)
 
 - `/etc/nova/nova.conf` `ram_allocation_ratio = 1.0` (backup `/root/nova.conf.bak-20261130`, `nova-compute` restarted); `scripts/c3-rebuild-all.sh` expects the same value. Why: at 1.2 Nova offered about 96 GB of VM RAM on an 80 GB host; the kernel OOM-killed the `rancher` VM at 20:31 IST (6.9 GB resident) with 72 of 78 GB in use and no swap.
