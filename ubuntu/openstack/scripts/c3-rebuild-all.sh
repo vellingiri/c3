@@ -307,7 +307,7 @@ print("; ".join("%s on host %s" % (a["Binary"], a["Host"]) for a in json.load(sy
 stage_tuning() {
   stage tuning "every setting we changed since the first install (nova, octavia, libvirt, OVN, timers, flavors)"
   NEEDS_RESTART=""
-  ini_expect /etc/nova/nova.conf DEFAULT ram_allocation_ratio 1.2 nova
+  ini_expect /etc/nova/nova.conf DEFAULT ram_allocation_ratio 1.0 nova
   ini_expect /etc/nova/nova.conf DEFAULT disk_allocation_ratio 2.5 nova
   ini_expect /etc/nova/nova.conf DEFAULT allow_resize_to_same_host true nova
   ini_expect /etc/nova/nova.conf DEFAULT resume_guests_state_on_host_boot true nova
