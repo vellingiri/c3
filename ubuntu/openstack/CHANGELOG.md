@@ -4,6 +4,12 @@ What changed in the lab infrastructure, newest first. One entry per day that mat
 what bites later. The matching app-side changes are in the finance repo (`docs/RELEASE_NOTES.md`, [PR 309](https://github.com/yourassets/finance/pull/309)). Design background: `docs/`.
 Update this file in the same commit as any change, and list anything done **by hand** (not in Terraform) under "Not in Terraform".
 
+## 2026-11-30 — c3: `reserved_host_memory_mb` 512 -> 4096
+
+- `/etc/nova/nova.conf` `reserved_host_memory_mb = 4096` (nova-compute restarted; `scripts/c3-rebuild-all.sh` expects it): Nova keeps 4 GB for the host OS, MariaDB, RabbitMQ, OVN and Nova itself, so VMs can no longer be promised all of c3's RAM. With ratio 1.0 and the 12 GB freed by the smaller flavors (see the entry below) about 12.5 GB stays allocatable for new VMs and load-balancer failovers.
+
+**Not in Terraform (done by hand on c3):** the nova.conf edit and restart.
+
 ## 2026-11-30 — c3 RAM: runner, rancher, finance (DR) and s3 get smaller flavors
 
 - `environments/prod/nodes.yaml`: `runner` m1.medium-20g -> **m1.small-20g** (8 -> 4 GB, 4 -> 2 vCPU), `rancher` m1.medium-20g -> **m1.small-20g** (8 -> 4 GB), `finance` m1.small-20g -> **m1.small-2g-20g** (4 -> 2 GB), `s3` m1.small-20g -> **m1.small-2g-20g** (4 -> 2 GB). Frees 12 GB of the 74 GB promised to VMs on c3 (host: 78 GB), after the host ran out of memory on 2026-11-30 and the kernel killed the `rancher` VM.
