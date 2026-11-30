@@ -4,6 +4,14 @@ What changed in the lab infrastructure, newest first. One entry per day that mat
 what bites later. The matching app-side changes are in the finance repo (`docs/RELEASE_NOTES.md`, [PR 309](https://github.com/yourassets/finance/pull/309)). Design background: `docs/`.
 Update this file in the same commit as any change, and list anything done **by hand** (not in Terraform) under "Not in Terraform".
 
+## 2026-11-30 — c3: `ram_allocation_ratio` 1.2 -> 1.0 (hard RAM cap)
+
+- `/etc/nova/nova.conf` `ram_allocation_ratio = 1.0` (backup `/root/nova.conf.bak-20261130`, `nova-compute` restarted); `scripts/c3-rebuild-all.sh` expects the same value. Why: at 1.2 Nova offered about 96 GB of VM RAM on an 80 GB host; the kernel OOM-killed the `rancher` VM at 20:31 IST (6.9 GB resident) with 72 of 78 GB in use and no swap.
+- Nova's view at the time: total 80,142 MB, promised to VMs 76,288 MB, free on paper 3,854 MB. **Breaking:** only about 3.8 GB is left for new VMs and load-balancer failovers (an amphora is built before the old one is deleted). Free RAM (for example by keeping the cka cluster off) before starting big VMs.
+- Not done yet: `reserved_host_memory_mb = 4096` (the default is 512): it would leave about 270 MB, so it needs 4 GB or more of VM RAM freed first. Swap on c3 is also still open.
+
+**Not in Terraform (done by hand on c3):** the nova.conf edit and restart above.
+
 ## 2026-11-30 — prod Kubernetes control plane shrinks from 3 to 1
 
 - `environments/prod/nodes.yaml`: `controller2` and `controller3` are commented out; `controller1` stays. Workers untouched.
