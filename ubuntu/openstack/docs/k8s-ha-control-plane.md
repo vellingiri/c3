@@ -1,7 +1,7 @@
 # Highly available Kubernetes control plane (prod and cka: three control-plane nodes behind a load balancer)
 
 Built and drilled 2026-10-20. Before this, every cluster had **one** control-plane node (`c1`): if it died, the API (kubectl, deploys, scheduling, Argo CD) was gone until it was rebuilt
-(running pods kept serving). Now `prod` has three control-plane nodes and one stable API address in front of them; `cka` was HA for the rehearsal and is back to one control plane behind the same kind of load balancer (recreated 2026-10-21, `cka-cluster.md`); `qa` has one (spare cluster; the same steps apply).
+(running pods kept serving). `prod` had three control-plane nodes behind one stable API address from 2026-10-20 until **2026-11-30, when it went back to one (`controller1`)**, still behind the `prod-api` load balancer (re-grow: uncomment `controller2`/`controller3` in `environments/prod/nodes.yaml`); `cka` was HA for the rehearsal and is back to one control plane behind the same kind of load balancer (recreated 2026-10-21, `cka-cluster.md`); `qa` has one (spare cluster; the same steps apply).
 
 ## The pieces
 | Piece | What / where |
@@ -17,7 +17,7 @@ Built and drilled 2026-10-20. Before this, every cluster had **one** control-pla
 ```bash
 ssh c3 'openstack loadbalancer member list prod-api-pool -c name -c address -c operating_status'   # who is behind the VIP (ONLINE = gets traffic)
 kubectl --kubeconfig ~/.kube/prod get endpoints kubernetes                                         # the real API servers inside the cluster
-kubectl --kubeconfig ~/.kube/prod get nodes                                                        # c1 c2 c3 control-plane, w1..w3
+kubectl --kubeconfig ~/.kube/prod get nodes                                                        # controller1 control-plane, worker1..3 (was 3 control planes until 2026-11-30)
 ```
 etcd members of a cluster (from a control-plane node): `crictl exec $(crictl ps --name '^etcd$' -q) etcdctl --endpoints=https://127.0.0.1:2379 --cacert=/etc/kubernetes/pki/etcd/ca.crt --cert=/etc/kubernetes/pki/etcd/server.crt --key=/etc/kubernetes/pki/etcd/server.key member list -w table`.
 Your kubeconfigs point at the API name (`~/.kube/prod`, `~/.kube/cka`, and the CI runner's `/home/runner/.kube/config`; backup `config.bak-20261020-ha`).
@@ -60,8 +60,15 @@ Recovery when etcd has lost its majority and the missing members are never comin
 The cause is always the same: a node removed from the cluster by deleting its VM instead of by `k8s-retire-node.sh`.
 
 ## Limits and care
+- **Prod has one control plane since 2026-11-30** (no etcd fault tolerance: if `controller1` dies the API is down until it is back or restored from `/nfsshare/etcd-backups/prod`; running pods keep serving). The text below that says three applies to the HA layout.
 - Three control-plane nodes tolerate **one** failure (etcd majority). Two at once, and the API is read-only/unavailable until one is back (workloads keep running).
 - Everything still runs on one host (`c3`). The load balancer, the control planes and the workers go down together with it.
 - The certificate key published for control-plane joins is valid 2 hours and refreshed hourly; the files are on the NFS share (the control-plane one is mode 0700, root).
 - Capacity: each control-plane VM is 4 GB (m1.small); `prod-api` costs two amphorae (4 GB), `cka-api` one. RAM allocation limit on `c3`: `ram_allocation_ratio` 1.5, `disk_allocation_ratio` 2.5 (`CHANGELOG.md`).
 - etcd backups: every control-plane node snapshots its own etcd every 6 hours (`/var/backups/etcd`, copied to `/nfsshare/etcd-backups/<env>`). Restore: `etcd-restore-rehearsal.md`.
+
+## Shrinking prod from 3 to 1 (2026-11-30): lessons
+Done by hand with the `k8s-retire-node.sh` steps (cordon, drain, `etcdctl member remove`, `kubectl delete node`), controller3 first, then controller2, checking etcd health between them.
+- **Right after the last member removal all nodes went NotReady** for a few minutes. Cause: the VMs were still ACTIVE, so the reconciler kept them in `prod-api-pool`, and their apiservers (no etcd any more) answered the workers' kubelets badly. It recovered by itself once the load balancer marked them ERROR, but do not wait for that: **right after removing the etcd member, move `/etc/kubernetes/manifests/*.yaml` away on the removed controller** (this stops its apiserver; `mv` back to undo), or remove it from `prod-api-pool` straight away.
+- The first `kubectl delete node` after a member removal can time out once; repeat it.
+- Order for the VM removal: node out of the cluster, manifests stopped, then comment the node in `nodes.yaml` and `terraform apply`.

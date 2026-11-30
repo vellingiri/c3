@@ -19,7 +19,7 @@ What is deliberately not done yet, who decides, and what finishes it. Update thi
 - Database replication is synchronous but not strict: a standby outage means about 35 s of paused writes, then asynchronous until it returns (`db-ha-patroni.md`).
 - Losing two of the three etcd machines (`dbw1` plus a database, or both databases) stops automatic database failover until one is back; emergency steps in `db-ha-patroni.md`. Everything runs on one host (`c3`), so a host loss still takes everything. (Five voters would survive two; they were given up for memory on 2026-10-22.)
 - A really dead amphora is replaced automatically after 5 minutes (`heartbeat_timeout = 300`) or at once with `openstack loadbalancer failover <lb>`; both load balancers have a standby (`amphora-reboot-fix.md`).
-- Three control-plane nodes tolerate one failure (prod; `qa` and `cka` have one each), and everything runs on one host (`k8s-ha-control-plane.md`).
+- Every cluster has ONE control plane since 2026-11-30 (prod, `qa`, `cka`): no etcd fault tolerance, restore from the etcd snapshots, and everything runs on one host (`k8s-ha-control-plane.md`).
 
 ## Done recently (so nobody redoes it)
 Cinder removed from the catalog (2026-10-20; backups in `/root/backups/cinder-removal-20261020` on `c3` and `/root/backups/c3-cinder-removal-20261020.tgz` on `backup` (the host that was called `s3` for a while), restore steps inside);

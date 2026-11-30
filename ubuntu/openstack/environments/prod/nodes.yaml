@@ -49,12 +49,14 @@ nodes:
   # exists). Same VM, port and floating IP (imported, see moved.tf). Default SG only; started with prod by scripts/env-vms.py (role app, last tier).
   finance: { role: app, flavor: m1.small-20g, domain: rdulinux.com, security_group_ids: ["f00e0d86-c4f7-492d-893d-dab70cf732be"], vars: { prod_host: 13.140.58.46, app_fqdn: finance.rdulinux.com } }   # prod_host = rdu, the source the VM pulls from
 
-  # Kubernetes cluster. VM names are controller1..3 and worker1..3 (no environment suffix in prod); the environment is a tag/metadata.
+  # Kubernetes cluster. VM names are controller1 (controller2, controller3 removed 2026-11-30) and worker1..3 (no environment suffix in prod); the environment is a tag/metadata.
   controller1: { role: controller_join, flavor: k8s.controller }
-  # control-plane nodes 2 and 3 (2026-10-20): join through api.prod.rdulinux.com by themselves and are added to the load balancer prod-api by the reconciler on c3;
-  # c3 waits 5 minutes so etcd takes one member at a time. m1.small: the host's RAM allocation limit is the constraint (docs/k8s-ha-control-plane.md).
-  controller2: { role: controller_join, flavor: k8s.controller }
-  controller3: { role: controller_join, flavor: k8s.controller }
+  # control-plane nodes 2 and 3 (added 2026-10-20, REMOVED 2026-11-30: prod is back to ONE control plane to save memory on c3). They left the cluster first
+  # (drain, etcd member remove, node delete: docs/k8s-ha-control-plane.md "Removing a node"); only then were they removed here. To bring them back uncomment them:
+  # they join through api.prod.rdulinux.com by themselves and the reconciler on c3 adds them to the load balancer prod-api; c3 waits 5 minutes so etcd takes
+  # one member at a time (give the last one join_delay "300").
+  #controller2: { role: controller_join, flavor: k8s.controller }
+  #controller3: { role: controller_join, flavor: k8s.controller }
   # workers: flavor k8s.worker = 2 vCPU, 4 GB, 20 GB disk (resized in place from m1.small on 2026-10-22: the CI browser image did not fit in 10 GB)
   worker1: { role: worker, flavor: k8s.worker }   # re-added 2026-10-20 (a fresh VM; the first w1 was retired the same day)
   worker2: { role: worker, flavor: k8s.worker }
