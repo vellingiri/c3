@@ -4,6 +4,15 @@ What changed in the lab infrastructure, newest first. One entry per day that mat
 what bites later. The matching app-side changes are in the finance repo (`docs/RELEASE_NOTES.md`, [PR 309](https://github.com/yourassets/finance/pull/309)). Design background: `docs/`.
 Update this file in the same commit as any change, and list anything done **by hand** (not in Terraform) under "Not in Terraform".
 
+## 2026-11-30 — prod Kubernetes control plane shrinks from 3 to 1
+
+- `environments/prod/nodes.yaml`: `controller2` and `controller3` are commented out; `controller1` stays. Workers untouched.
+- **Order matters and was followed:** both nodes left the cluster first (drain, etcd member removed, node deleted), then this change. **`terraform apply` has NOT been run for this change**; it destroys the two VMs, their floating IPs and DNS records, and needs the owner's explicit instruction.
+- **Breaking:** prod no longer tolerates a control-plane failure. If `controller1` dies the API is down until it is back or restored from `/nfsshare/etcd-backups/prod` (`docs/etcd-restore-rehearsal.md`).
+- Found: after the last etcd member removal all nodes were NotReady for a few minutes because the removed controllers stayed in `prod-api-pool`; see `docs/k8s-ha-control-plane.md` "Shrinking prod from 3 to 1".
+
+**Not in Terraform (done by hand):** drain/etcd member removal/node delete, and `mv /etc/kubernetes/manifests/*.yaml /root/manifests-bak/` on controller2 and controller3.
+
 ## 2026-11-20 — `finance` (DR replica) moves into the prod stack; the dr environment is gone
 
 - `environments/dr` is **deleted**; the VM `finance` (role `app`) is a node of `environments/prod/nodes.yaml` and carries `env=prod`. Same VM, port and floating IP: they are **imported** into the prod state by the `import` blocks in `environments/prod/moved.tf` (nothing is recreated).

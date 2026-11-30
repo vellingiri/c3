@@ -40,7 +40,7 @@ Nodes talk over the private network; people and the load balancers use floating 
 ### Kubernetes
 | Cluster | Zone | Nodes (floating / private IP) |
 |---|---|---|
-| **prod** | `prod.rdulinux.com` | `controller1` .103 / 10.0.1.254, `controller2` .72 / .251, `controller3` .78 / .25 (three control-plane nodes behind the API load balancer `prod-api`, `api.prod.rdulinux.com`, `docs/k8s-ha-control-plane.md`; flavor `k8s.controller`), `worker1` .52 / .67, `worker2` .193 / .197, `worker3` .139 / .45 (`k8s.worker`). Rebuilt 2026-11-19 with these names and pod network `10.244.0.0/16` |
+| **prod** | `prod.rdulinux.com` | `controller1` .103 / 10.0.1.254, (`controller2` .72 / .251 and `controller3` .78 / .25 were removed 2026-11-30: one control-plane node behind the API load balancer `prod-api`, `api.prod.rdulinux.com`, `docs/k8s-ha-control-plane.md`; flavor `k8s.controller`), `worker1` .52 / .67, `worker2` .193 / .197, `worker3` .139 / .45 (`k8s.worker`). Rebuilt 2026-11-19 with these names and pod network `10.244.0.0/16` |
 | **qa** | `qa.rdulinux.com` | **destroyed 2026-10-22** to give memory back to `c3` (it ran only `ingress-nginx`; it had `c1` .120, `w1`, `w2`). Recreate: `terraform apply` in `environments/qa` (about 10 minutes, all from cloud-init); the zone `qa.rdulinux.com.` stays in `infra` |
 Kubernetes 1.30, Calico, pod CIDR `10.244.0.0/16` in prod (cka and qa: `192.168.0.0/16` until rebuilt; that range overlaps the lab's floating network, pods cannot reach 192.168.2.x). Prod names have no environment suffix (`ssh controller1`, `ssh worker2`, `ssh db1`, `ssh runner`, `ssh s3`); cka and qa carry it (`ssh w2-cka`, `ssh w2-qa`).
 (Floating IPs here are the last octet of `192.168.2.x`.)
