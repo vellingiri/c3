@@ -13,6 +13,7 @@ locals {
     mgmt       = ["base"]            # management plane VM (Rancher): plain Ubuntu, K3s and Rancher are installed on top by hand/Helm
     app        = ["base", "app"]              # DR replica of the finance app: docker compose + Apache, pulled from prod hourly (docs/dr-replica.md)
     objstore   = ["base", "objstore"]         # RustFS: the S3 server that holds every Terraform state (docs/s3-state-store.md)
+    tailscale  = ["base", "tailscale"]        # Tailscale subnet router: remote access to the lab LAN (docs/tailscale.md)
   }
 
   fqdn = "${var.name}.${var.domain}"

@@ -7,8 +7,8 @@ variable "role" {
   description = "Role selects which cloud-init parts are applied."
   type        = string
   validation {
-    condition     = contains(["controller", "controller_join", "worker", "gitlab", "runner", "database", "learn", "witness", "objstore", "mgmt", "app"], var.role)
-    error_message = "role must be one of: controller, controller_join, worker, gitlab, runner, database, learn, witness, objstore, mgmt, app."
+    condition     = contains(["controller", "controller_join", "worker", "gitlab", "runner", "database", "learn", "witness", "objstore", "mgmt", "app", "tailscale"], var.role)
+    error_message = "role must be one of: controller, controller_join, worker, gitlab, runner, database, learn, witness, objstore, mgmt, app, tailscale."
   }
 }
 

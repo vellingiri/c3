@@ -1,0 +1,13 @@
+#cloud-config
+# Tailscale subnet router (docs/tailscale.md). Installs Tailscale and turns on forwarding.
+# It does not sign in: no auth key belongs in this file, in git or in Terraform state.
+write_files:
+  - path: /etc/sysctl.d/99-tailscale.conf
+    content: |
+      net.ipv4.ip_forward = 1
+      net.ipv6.conf.all.forwarding = 1
+
+runcmd:
+  - sysctl --system
+  - DEBIAN_FRONTEND=noninteractive apt-get install -y curl
+  - curl -fsSL https://tailscale.com/install.sh | sh

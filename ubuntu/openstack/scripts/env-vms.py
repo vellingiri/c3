@@ -52,7 +52,8 @@ FRONT_DOOR = {"prod": "http://qa.rdulinux.com/health"}
 # stop order: smaller first. Start is the reverse.
 # Roles that are never stopped or started by this script, even though they carry env=<env>. The S3 server (s3) is the Terraform state store: while it
 # is off, no `terraform plan` or `apply` in any stack can read or write its state, and the tfstate backups have nothing to copy.
-NEVER_STOP_ROLES = {"objstore"}
+# The Tailscale subnet router stays on too: stopping it would cut the remote access a maintenance window may be run through.
+NEVER_STOP_ROLES = {"objstore", "tailscale"}
 # Roles that a plain `stop` (no server named) leaves running: the DR replica `finance` (env=prod, role=app, its own Terraform stack environments/dr) is started
 # with prod (last tier) but is not part of a prod maintenance stop. Stop it by name: `prod stop finance`.
 SPARE_ON_PLAIN_STOP_ROLES = {"app"}

@@ -29,7 +29,7 @@ outputs through its remote state (`openstack/infra/terraform.tfstate`).
   never shifts or recreates the others.
 
 ## Roles and scripts
-Roles (`role:` in `nodes.yaml`, one cloud-init composition each in `modules/node/main.tf`): `controller`, `worker`, `database`, `runner`, `gitlab`, `learn`.
+Roles (`role:` in `nodes.yaml`, one cloud-init composition each in `modules/node/main.tf`): `controller`, `worker`, `database`, `runner`, `gitlab`, `learn`, `tailscale` ([docs/tailscale.md](docs/tailscale.md)).
 | Script | Use |
 |---|---|
 | `adopt-node.sh` | bring an existing VM under Terraform without recreating it |

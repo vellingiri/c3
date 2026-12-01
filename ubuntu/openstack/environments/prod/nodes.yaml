@@ -65,4 +65,8 @@ nodes:
   # Rancher management server (2026-11-18): single-node K3s + Rancher that manages prod, qa and cka. Role mgmt: stopped first, started last by env-vms.py.
   rancher: { role: mgmt, flavor: m1.small-20g }   # 4 GB since 2026-11-30 (was 8 GB, m1.medium-20g): c3 ran out of RAM; watch it, it used ~7 GB host RSS before the OOM kill
 
+  # tailscale: subnet router for remote access to the lab LAN (docs/tailscale.md). 2 GB, default SG only. Role tailscale is never stopped by
+  # scripts/env-vms.py: a prod maintenance stop must not cut remote access. Signing in to Tailscale is done by hand on the VM.
+  tailscale: { role: tailscale, flavor: m1.tiny, security_group_ids: ["f00e0d86-c4f7-492d-893d-dab70cf732be"] }
+
   # c2, w4, w5, w6 were decommissioned by removing them from this file.

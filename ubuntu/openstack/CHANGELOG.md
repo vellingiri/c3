@@ -4,6 +4,12 @@ What changed in the lab infrastructure, newest first. One entry per day that mat
 what bites later. The matching app-side changes are in the finance repo (`docs/RELEASE_NOTES.md`, [PR 309](https://github.com/yourassets/finance/pull/309)). Design background: `docs/`.
 Update this file in the same commit as any change, and list anything done **by hand** (not in Terraform) under "Not in Terraform".
 
+## 2026-12-01 — `tailscale` VM (subnet router for remote access) defined in prod
+
+- New node `tailscale` in `environments/prod/nodes.yaml` (role `tailscale`, `m1.tiny` = 2 GB, default security group; tags `prod`, `tailscale`), cloud-init part `cloud-init/tailscale.yaml.tftpl`, runbook `docs/tailscale.md`. `scripts/env-vms.py` never stops it. **Not applied yet.** It takes 2 GB of the RAM Nova can still allocate.
+
+**Not in Terraform (to be done by hand):** Tailscale sign-in and the admin console settings (`docs/tailscale.md`).
+
 ## 2026-11-30 — c3: `reserved_host_memory_mb` 512 -> 4096
 
 - `/etc/nova/nova.conf` `reserved_host_memory_mb = 4096` (nova-compute restarted; `scripts/c3-rebuild-all.sh` expects it): Nova keeps 4 GB for the host OS, MariaDB, RabbitMQ, OVN and Nova itself, so VMs can no longer be promised all of c3's RAM. With ratio 1.0 and the 12 GB freed by the smaller flavors (see the entry below) about 12.5 GB stays allocatable for new VMs and load-balancer failovers.
